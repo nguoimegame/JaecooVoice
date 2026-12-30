@@ -138,7 +138,7 @@ class EngineCoreTest {
     }
 
     @Test
-    fun unknownLanguageIsUnsupported() = core().listenOnce("de").assertOnlyError(VoiceErrors.LANGUAGE_UNSUPPORTED)
+    fun unknownLanguageIsUnsupported() = core().listenOnce("ga").assertOnlyError(VoiceErrors.LANGUAGE_UNSUPPORTED)
 
     @Test
     fun missingModelStopsBeforeTheMic() {

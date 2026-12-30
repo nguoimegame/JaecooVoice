@@ -8,8 +8,13 @@ import org.junit.Test
 
 class ModelCatalogTest {
 
-    /** Every language JaecooApp can be set to. */
-    private val appLanguages = setOf("vi", "en", "id", "th", "pt", "kk", "zh", "fr", "ar", "ru", "es")
+    /** The languages of the models before tinyasr. */
+    private val oldLanguages = setOf("vi", "en", "id", "th", "pt", "kk", "zh", "fr", "ar", "ru", "es")
+
+    /** Every language JaecooApp can be set to, but Irish and Maltese: tinyasr has no model for them. */
+    private val appLanguages = oldLanguages + setOf(
+        "de", "it", "nl", "sv", "da", "fi", "et", "hu", "pl", "cs", "sk", "el", "lv", "lt", "ro", "bg", "hr", "sl"
+    )
 
     @Test
     fun everyAppLanguageHasAModel() {
@@ -20,13 +25,22 @@ class ModelCatalogTest {
     @Test
     fun lookupIgnoresUnknownLanguages() {
         assertEquals(ModelCatalog.VI, ModelCatalog.forLanguage("vi"))
-        assertNull(ModelCatalog.forLanguage("de"))
+        assertNull(ModelCatalog.forLanguage("ga"))
     }
 
     @Test
     fun languagesOfOneFileShareOneDownload() {
         assertSame(ModelCatalog.forLanguage("en"), ModelCatalog.forLanguage("ru"))
         assertSame(ModelCatalog.forLanguage("es"), ModelCatalog.forLanguage("pt"))
+        assertSame(ModelCatalog.FR, ModelCatalog.forLanguage("de"))
+        assertSame(ModelCatalog.ES_PT, ModelCatalog.forLanguage("it"))
+    }
+
+    /** The id names the folder of an installed model: a new one would download it again. */
+    @Test
+    fun addingLanguagesKeepsTheStoredModels() {
+        assertEquals("fr" to "tinyasr-fr-de-2026-12-29", ModelCatalog.FR.language to ModelCatalog.FR.id)
+        assertEquals("es" to "tinyasr-en-es-it-pt-2026-12-29", ModelCatalog.ES_PT.language to ModelCatalog.ES_PT.id)
     }
 
     @Test
@@ -58,7 +72,7 @@ class ModelCatalogTest {
 
     @Test
     fun oldModelsKeepTheirStoredIdentity() {
-        assertEquals(appLanguages, LegacyModels.all.flatMap { it.languages }.toSet())
+        assertEquals(oldLanguages, LegacyModels.all.flatMap { it.languages }.toSet())
         assertEquals("zipformer-vi-30M-int8-2026-02-09", LegacyModels.VI_30M.id)
     }
 }

@@ -122,9 +122,10 @@ android {
         aidl = true
     }
 
-    // Same locales as JaecooApp.
+    // The languages the models recognize.
     androidResources {
         localeFilters += listOf("en", "vi", "id", "in", "th", "pt", "kk", "zh", "fr", "ar", "ru", "es")
+        localeFilters += listOf("de", "it", "nl", "sv", "da", "fi", "et", "hu", "pl", "cs", "sk", "el", "lv", "lt", "ro", "bg", "hr", "sl")
     }
 
     // JaecooApp's key: the signature permission of the contract and JaecooApp's check before it

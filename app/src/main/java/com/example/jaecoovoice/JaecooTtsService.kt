@@ -154,7 +154,25 @@ object PcmAudioConverter {
         "pt" to LanguageLocaleInfo("por", "BRA", Locale.forLanguageTag("pt-BR")),
         "th" to LanguageLocaleInfo("tha", "THA", Locale.forLanguageTag("th-TH")),
         "id" to LanguageLocaleInfo("ind", "IDN", Locale.forLanguageTag("id-ID")),
-        "kk" to LanguageLocaleInfo("kaz", "KAZ", Locale.forLanguageTag("kk-KZ"))
+        "kk" to LanguageLocaleInfo("kaz", "KAZ", Locale.forLanguageTag("kk-KZ")),
+        "de" to LanguageLocaleInfo("deu", "DEU", Locale.forLanguageTag("de-DE")),
+        "it" to LanguageLocaleInfo("ita", "ITA", Locale.forLanguageTag("it-IT")),
+        "nl" to LanguageLocaleInfo("nld", "NLD", Locale.forLanguageTag("nl-NL")),
+        "sv" to LanguageLocaleInfo("swe", "SWE", Locale.forLanguageTag("sv-SE")),
+        "da" to LanguageLocaleInfo("dan", "DNK", Locale.forLanguageTag("da-DK")),
+        "fi" to LanguageLocaleInfo("fin", "FIN", Locale.forLanguageTag("fi-FI")),
+        "et" to LanguageLocaleInfo("est", "EST", Locale.forLanguageTag("et-EE")),
+        "hu" to LanguageLocaleInfo("hun", "HUN", Locale.forLanguageTag("hu-HU")),
+        "pl" to LanguageLocaleInfo("pol", "POL", Locale.forLanguageTag("pl-PL")),
+        "cs" to LanguageLocaleInfo("ces", "CZE", Locale.forLanguageTag("cs-CZ")),
+        "sk" to LanguageLocaleInfo("slk", "SVK", Locale.forLanguageTag("sk-SK")),
+        "el" to LanguageLocaleInfo("ell", "GRC", Locale.forLanguageTag("el-GR")),
+        "lv" to LanguageLocaleInfo("lav", "LVA", Locale.forLanguageTag("lv-LV")),
+        "lt" to LanguageLocaleInfo("lit", "LTU", Locale.forLanguageTag("lt-LT")),
+        "ro" to LanguageLocaleInfo("ron", "ROU", Locale.forLanguageTag("ro-RO")),
+        "bg" to LanguageLocaleInfo("bul", "BGR", Locale.forLanguageTag("bg-BG")),
+        "hr" to LanguageLocaleInfo("hrv", "HRV", Locale.forLanguageTag("hr-HR")),
+        "sl" to LanguageLocaleInfo("slv", "SVN", Locale.forLanguageTag("sl-SI"))
     )
 
     private val THREE_TO_TWO_LETTER = mapOf(
@@ -170,7 +188,31 @@ object PcmAudioConverter {
         "por" to "pt",
         "tha" to "th",
         "ind" to "id",
-        "kaz" to "kk"
+        "kaz" to "kk",
+        "deu" to "de",
+        "ger" to "de",
+        "ita" to "it",
+        "nld" to "nl",
+        "dut" to "nl",
+        "swe" to "sv",
+        "dan" to "da",
+        "fin" to "fi",
+        "est" to "et",
+        "hun" to "hu",
+        "pol" to "pl",
+        "ces" to "cs",
+        "cze" to "cs",
+        "slk" to "sk",
+        "slo" to "sk",
+        "ell" to "el",
+        "gre" to "el",
+        "lav" to "lv",
+        "lit" to "lt",
+        "ron" to "ro",
+        "rum" to "ro",
+        "bul" to "bg",
+        "hrv" to "hr",
+        "slv" to "sl"
     )
 
     fun floatTo16BitPcm(samples: FloatArray): ByteArray {

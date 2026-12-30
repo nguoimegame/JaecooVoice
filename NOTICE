@@ -33,4 +33,11 @@ Apache License, Version 2.0 (https://www.apache.org/licenses/LICENSE-2.0):
     NVIDIA publishes most NeMo ASR models under CC-BY-4.0 and some under CC-BY-NC-4.0.
   - SenseVoice zh (FunAudioLLM / Alibaba FunASR): "FunASR Model Open Source License",
     https://github.com/modelscope/FunASR/blob/main/MODEL_LICENSE
+- Voices for spoken replies, downloaded at run time from the sherpa-onnx releases. Those added with
+  the 18 European languages, by the license stated in the model card of each archive:
+  - Piper de thorsten, nl ronnie, sv nst, da talesyntese, fi harri, hu anna, pl gosia, cs jirka,
+    sk lili, el rapunzelina, lv aivars, ro mihai: CC0 (dataset).
+  - Piper it paola (https://huggingface.co/datasets/paolapersico1/Voice-Dataset-Italian): CC0 (dataset).
+  - Piper sl artur (https://huggingface.co/datasets/ppisljar/artur_studio_tts): CC-BY-4.0 (dataset).
+  - Coqui TTS VITS bg, et, hr, lt, trained on Common Voice by NeonGecko.com: BSD-3-Clause.
 - Apache Commons Compress (https://commons.apache.org/proper/commons-compress/).

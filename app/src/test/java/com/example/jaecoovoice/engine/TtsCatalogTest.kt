@@ -9,12 +9,17 @@ import org.junit.Test
 class TtsCatalogTest {
 
     private val expectedLanguages = listOf(
-        "vi", "en", "ru", "es", "fr", "zh", "ar", "pt", "th", "id", "kk"
+        "vi", "en", "ru", "es", "fr", "zh", "ar", "pt", "th", "id", "kk",
+        "de", "it", "nl", "sv", "da", "fi", "et", "hu", "pl", "cs", "sk", "el", "lv", "lt", "ro", "bg", "hr", "sl"
     )
 
+    /** Voices that take the text itself; all others are Piper voices. */
+    private val textLanguages = setOf("zh", "th", "et", "lt", "bg", "hr")
+
     @Test
-    fun allElevenLanguagesAreSupported() {
+    fun everyRecognizedLanguageHasAVoice() {
         assertEquals(expectedLanguages, TtsCatalog.languages())
+        assertEquals(ModelCatalog.languages().toSet(), TtsCatalog.languages().toSet())
     }
 
     @Test
@@ -28,7 +33,7 @@ class TtsCatalogTest {
 
     @Test
     fun forLanguageReturnsNullForUnsupported() {
-        assertNull(TtsCatalog.forLanguage("de"))
+        assertNull(TtsCatalog.forLanguage("ga"))
         assertNull(TtsCatalog.forLanguage("ja"))
         assertNull(TtsCatalog.forLanguage(""))
     }
@@ -36,7 +41,7 @@ class TtsCatalogTest {
     @Test
     fun allModelsHaveValidMetadata() {
         val models = TtsCatalog.all
-        assertEquals(11, models.size)
+        assertEquals(expectedLanguages.size, models.size)
         for (model in models) {
             assertTrue("id must not be blank", model.id.isNotBlank())
             assertTrue("label must not be blank", model.label.isNotBlank())
@@ -57,8 +62,7 @@ class TtsCatalogTest {
 
     @Test
     fun piperModelsSpecifyDataDir() {
-        val piperLanguages = listOf("vi", "en", "ru", "es", "fr", "ar", "pt", "id", "kk")
-        for (lang in piperLanguages) {
+        for (lang in expectedLanguages - textLanguages) {
             val model = TtsCatalog.forLanguage(lang)
             assertEquals("espeak-ng-data", model?.dataDir)
         }
@@ -77,8 +81,12 @@ class TtsCatalogTest {
             "id" to "id",
             "kk" to "kk",
             "zh" to "",
-            "th" to ""
-        )
+            "th" to "",
+            "et" to "",
+            "lt" to "",
+            "bg" to "",
+            "hr" to ""
+        ) + listOf("de", "it", "nl", "sv", "da", "fi", "hu", "pl", "cs", "sk", "el", "lv", "ro", "sl").associateWith { it }
         assertEquals(expectedLanguages.toSet(), expected.keys)
         for ((lang, voice) in expected) {
             assertEquals("espeak voice of $lang", voice, TtsCatalog.forLanguage(lang)?.espeakVoice)
@@ -88,7 +96,7 @@ class TtsCatalogTest {
     @Test
     fun textFrontendModels() {
         for (model in TtsCatalog.all) {
-            val text = model.language == "zh" || model.language == "th"
+            val text = model.language in textLanguages
             assertEquals(model.language, if (text) TtsFrontend.TEXT else TtsFrontend.ESPEAK, model.frontend)
         }
     }

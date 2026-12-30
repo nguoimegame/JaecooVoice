@@ -67,23 +67,24 @@ object ModelCatalog {
         otherLanguages = setOf("ru")
     )
 
-    /** Spanish and Portuguese (also English and Italian). */
+    /** Spanish, Portuguese and Italian (also English). */
     val ES_PT = tinyAsr(
         file = "en-es-it-pt",
         language = "es",
-        label = "TinyASR español, português",
+        label = "TinyASR español, português, italiano",
         sha256 = "7f2dcfcf16abd076769291aff538afa48ae08697c1ec69b90c7b9896f28b2e20",
         sizeBytes = 32_201_841L,
-        otherLanguages = setOf("pt")
+        otherLanguages = setOf("pt", "it")
     )
 
-    /** French (also German). */
+    /** French and German. */
     val FR = tinyAsr(
         file = "fr-de",
         language = "fr",
-        label = "TinyASR français",
+        label = "TinyASR français, Deutsch",
         sha256 = "bad824503ae2250abab9004e36e863746e540209e01200a2294314e185a6b226",
-        sizeBytes = 32_274_593L
+        sizeBytes = 32_274_593L,
+        otherLanguages = setOf("de")
     )
 
     /** Mandarin. */
@@ -131,7 +132,77 @@ object ModelCatalog {
         sizeBytes = 37_766_858L
     )
 
-    val all: List<VoiceModel> = listOf(VI, EN_RU, ES_PT, FR, ZH, AR, ID, TH, KK)
+    /** Bulgarian, Croatian and Slovenian (also Serbian, Bosnian and Macedonian). */
+    val BG_HR_SL = tinyAsr(
+        file = "bg-sr-hr-bs-sl-mk",
+        language = "bg",
+        label = "TinyASR български, hrvatski, slovenščina",
+        sha256 = "5a0818f88129b4ca15a6e5684901329a056661d9b8b8025d69ac8bb242d9d189",
+        sizeBytes = 36_792_910L,
+        otherLanguages = setOf("hr", "sl")
+    )
+
+    /** Greek. */
+    val EL = tinyAsr(
+        file = "el",
+        language = "el",
+        label = "TinyASR ελληνικά",
+        sha256 = "d3f8672c1908d2bcc34c92ee33b32ea89deea0c0e94559b923d5b4a7f3cc2361",
+        sizeBytes = 35_845_004L
+    )
+
+    /** Hungarian, Finnish and Estonian. */
+    val HU_FI_ET = tinyAsr(
+        file = "hu-fi-et",
+        language = "hu",
+        label = "TinyASR magyar, suomi, eesti",
+        sha256 = "1a9748a89206e1dd0d34111d36e9c26e6ce81118da9258287601adcaaebca353",
+        sizeBytes = 37_774_766L,
+        otherLanguages = setOf("fi", "et")
+    )
+
+    /** Lithuanian and Latvian. */
+    val LT_LV = tinyAsr(
+        file = "lt-lv",
+        language = "lt",
+        label = "TinyASR lietuvių, latviešu",
+        sha256 = "908d833e27a77289c20ff114b9567e45836d33eb7b79af037df649906b7d6991",
+        sizeBytes = 36_807_639L,
+        otherLanguages = setOf("lv")
+    )
+
+    /** Dutch, Swedish and Danish (also Norwegian, Icelandic and Afrikaans). */
+    val NL_SV_DA = tinyAsr(
+        file = "nl-sv-no-da-is-af",
+        language = "nl",
+        label = "TinyASR Nederlands, svenska, dansk",
+        sha256 = "f3953e13b986071c11fc333ae6d9ca973fc0a67e9364fb5203e4ac7082e8d234",
+        sizeBytes = 38_278_216L,
+        otherLanguages = setOf("sv", "da")
+    )
+
+    /** Polish, Czech and Slovak. */
+    val PL_CS_SK = tinyAsr(
+        file = "pl-cs-sk",
+        language = "pl",
+        label = "TinyASR polski, čeština, slovenčina",
+        sha256 = "66ecf9a7b787e9dc77e8b1eb56357e38f309101ea8c531825b34961f8da891fd",
+        sizeBytes = 31_813_763L,
+        otherLanguages = setOf("cs", "sk")
+    )
+
+    /** Romanian (also Albanian). */
+    val RO = tinyAsr(
+        file = "ro-sq",
+        language = "ro",
+        label = "TinyASR română",
+        sha256 = "3ded1e7a2330cf38ebabbf1521d90f91ab6f3c32fbf01be009910fc190546d91",
+        sizeBytes = 36_809_390L
+    )
+
+    val all: List<VoiceModel> = listOf(
+        VI, EN_RU, ES_PT, FR, ZH, AR, ID, TH, KK, BG_HR_SL, EL, HU_FI_ET, LT_LV, NL_SV_DA, PL_CS_SK, RO
+    )
 
     fun forLanguage(language: String): VoiceModel? = all.firstOrNull { language in it.languages }
 

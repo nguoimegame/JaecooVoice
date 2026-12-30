@@ -134,7 +134,11 @@ class SherpaTtsEngine(
             val rate = tts.sampleRate()
             var streamed = 0
             // With phonemeCodepoints set, sherpa-onnx ignores the text argument.
-            val input = if (model.frontend == TtsFrontend.ESPEAK) "" else text
+            val input = when {
+                model.frontend == TtsFrontend.ESPEAK -> ""
+                model.spellNumbers -> NumberWords.spell(text, model.language)
+                else -> text
+            }
             val callback = SherpaChunkCallback { chunk ->
                 if (isCancelled()) {
                     0

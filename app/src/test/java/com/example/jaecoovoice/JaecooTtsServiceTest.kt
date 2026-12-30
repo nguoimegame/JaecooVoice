@@ -95,6 +95,17 @@ class JaecooTtsServiceTest {
         assertEquals("th", PcmAudioConverter.normalizeLanguage("tha"))
         assertEquals("id", PcmAudioConverter.normalizeLanguage("ind"))
         assertEquals("kk", PcmAudioConverter.normalizeLanguage("kaz"))
+        assertEquals("de", PcmAudioConverter.normalizeLanguage("deu"))
+        assertEquals("de", PcmAudioConverter.normalizeLanguage("ger"))
+        assertEquals("sl", PcmAudioConverter.normalizeLanguage("slv"))
+    }
+
+    @Test
+    fun everyVoiceIsOfferedToOtherApps() {
+        assertEquals(TtsCatalog.languages().toSet(), PcmAudioConverter.LANGUAGE_INFO.keys)
+        for ((code, info) in PcmAudioConverter.LANGUAGE_INFO) {
+            assertEquals(code, PcmAudioConverter.normalizeLanguage(info.iso3Language))
+        }
     }
 
     @Test
@@ -114,7 +125,7 @@ class JaecooTtsServiceTest {
         assertNull(PcmAudioConverter.normalizeLanguage("   "))
         assertNull(PcmAudioConverter.normalizeLanguage("ja"))
         assertNull(PcmAudioConverter.normalizeLanguage("jpn"))
-        assertNull(PcmAudioConverter.normalizeLanguage("de"))
+        assertNull(PcmAudioConverter.normalizeLanguage("ga"))
         assertNull(PcmAudioConverter.normalizeLanguage("xyz"))
     }
 

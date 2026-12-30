@@ -1,6 +1,6 @@
 # tinyasr, bộ nhận dạng giọng nói
 
-[tinyasr](https://github.com/dkaraush/tinyasr) (Apache-2.0, Rust) nhận dạng cho mọi ngôn ngữ từ 2026-12-30, thay sherpa-onnx (nay chỉ còn làm TTS). Chưa đo trên xe.
+[tinyasr](https://github.com/dkaraush/tinyasr) (Apache-2.0, Rust) nhận dạng cho cả 29 ngôn ngữ từ 2026-12-30, thay sherpa-onnx (nay chỉ còn làm TTS). Chưa đo trên xe.
 
 - Code: `app/src/main/rust` (crate + bản tinyasr chép vào `third_party`), JNI ở `TinyAsrEngine.kt`. Gradle tự chạy cargo.
 - Model: `ModelCatalog`, tải từ Hugging Face, ghim theo commit và sha256.
@@ -25,6 +25,31 @@ FLEURS dev, 60 câu mỗi ngôn ngữ (id: 120), PC, không hotwords. Tỉ lệ 
 | kk | 22,5 % | 9,3 % (1 câu ra rỗng) |
 | id | 18,2 % | 4,5 % |
 | vi | xem dưới | xem dưới |
+
+Các ngôn ngữ thêm ngày 2026-12-30 (chưa từng có model cũ), cùng cách đo, 60 câu:
+
+| Ngôn ngữ | Sai từ |
+|---|---|
+| it | 4,0 % |
+| lv | 4,9 % |
+| pl | 6,8 % |
+| sk | 6,9 % (1 câu ra rỗng) |
+| bg | 7,3 % |
+| fi | 7,5 % |
+| hr | 8,0 % |
+| de | 8,2 % |
+| cs | 8,7 % |
+| lt | 8,7 % |
+| ro | 8,8 % |
+| el | 10,2 % |
+| sv | 11,3 % |
+| et | 11,4 % |
+| nl | 12,5 % |
+| sl | 13,0 % |
+| hu | 14,0 % |
+| da | 15,2 % |
+
+Tiếng Ireland (`ga`) và Malta (`mt`) của JaecooApp không có model tinyasr.
 
 60 câu là ít: chênh lệch khoảng 1 điểm ở ru, es, fr, zh chưa nói lên gì chắc chắn.
 
@@ -65,6 +90,13 @@ WER trên toàn bộ 317 câu FLEURS dev không có chữ số (3634 s), PC, kh�
 ## Khác bản gốc
 
 Xem `app/src/main/rust/third_party/README.md`: nhận tới 500 hotwords thay vì 64, và dùng lại được đồ thị hotwords giữa các lượt nghe. `src/lib.rs` thêm 0,5 s im lặng ở hai đầu để tránh [lỗi mất chữ đầu câu](https://github.com/dkaraush/tinyasr/issues/107).
+
+## Kiểm giọng đọc
+
+`CatalogVoicesTest` cài giọng ở `/data/local/tmp/<id>.tar.bz2`, đọc các câu trong `say_<ngôn ngữ>.txt` rồi nhận dạng lại bằng tinyasr, ghi cả hai ra logcat (tag `CatalogVoices`). Ngày 2026-12-30, 18 giọng thêm mới đều nghe lại đúng gần hết, kể cả số.
+
+- `bg`, `et`, `hr`, `lt` dùng giọng VITS Common Voice, không có chữ số trong bộ ký tự: `NumberWords` viết số thành chữ trước (`TtsModel.spellNumbers`).
+- `lt` không dùng giọng Piper: hai giọng Piper tiếng Litva cần bộ phiên âm riêng, không phải espeak-ng.
 
 ## Chạy lại
 
