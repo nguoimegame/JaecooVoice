@@ -1,10 +1,14 @@
 package com.example.jaecoovoice.engine
 
-/** Which sherpa-onnx recognizer config a model needs ([SherpaSpeechEngine] builds it). */
-enum class ModelFamily { TRANSDUCER, NEMO_TRANSDUCER, SENSE_VOICE, OMNILINGUAL_CTC }
+/** Which engine a model needs: [TinyAsrEngine] for [TINYASR], a [SherpaSpeechEngine] config for the others ([LegacyModels]). */
+enum class ModelFamily { TINYASR, TRANSDUCER, NEMO_TRANSDUCER, SENSE_VOICE, OMNILINGUAL_CTC }
+
+/** What the download is: a tar whose top folder holds the files, or one gzipped file. */
+enum class Packing { TAR_BZ2, GZIP }
 
 /**
- * One downloadable recognition model: a `.tar.bz2` whose top folder [archiveRoot] holds [files].
+ * One recognition model: a `.tar.bz2` whose top folder [archiveRoot] holds [files], or with
+ * [Packing.GZIP] the single file of [files], gzipped.
  * [language] is the BCP-47 language part (`vi`, `en`…) the model recognizes.
  */
 data class VoiceModel(
@@ -16,6 +20,7 @@ data class VoiceModel(
     val sizeBytes: Long,
     val archiveRoot: String,
     val files: Set<String>,
+    val packing: Packing = Packing.TAR_BZ2,
     /** Archive file name → name under [files], for archives that name the files differently. */
     val archiveNames: Map<String, String> = emptyMap(),
     val family: ModelFamily = ModelFamily.TRANSDUCER,
@@ -31,134 +36,126 @@ data class VoiceModel(
 }
 
 /**
- * The models this build knows. Adding a language means adding an entry and shipping a new
- * JaecooVoice; the contract with JaecooApp does not change.
+ * The models this build downloads: tinyasr's int4 Zipformers (Apache-2.0), one file each. Adding a language
+ * means adding an entry and shipping a new JaecooVoice; the contract with JaecooApp does not change.
  */
 object ModelCatalog {
 
-    const val ENCODER = "encoder.int8.onnx"
-    const val DECODER = "decoder.onnx"
-    const val JOINER = "joiner.int8.onnx"
-    const val TOKENS = "tokens.txt"
+    /** The one file of a tinyasr model, unpacked. */
+    const val TZF = "model.tzf"
 
-    /** The single model file of the SenseVoice and Omnilingual families. */
-    const val MODEL = "model.int8.onnx"
+    /** Pinned to a commit, so the files behind the checksums never change. */
+    private const val TINYASR_BASE =
+        "https://huggingface.co/TelegramMessenger/TinyASR/resolve/0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239/models/"
 
-    private const val ARCHIVE_BASE = "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/"
-    private val TRANSDUCER_FILES = setOf(ENCODER, DECODER, JOINER, TOKENS)
-    private val SINGLE_MODEL_FILES = setOf(MODEL, TOKENS)
-
-    /** NeMo archives ship the int8 decoder under a different name than the zipformer ones. */
-    private val NEMO_NAMES = mapOf(
-        ENCODER to ENCODER,
-        "decoder.int8.onnx" to DECODER,
-        JOINER to JOINER,
-        TOKENS to TOKENS
-    )
-
-    /** Vietnamese zipformer 30M int8 from k2-fsa/sherpa-onnx (Apache-2.0). */
-    val VI_30M = VoiceModel(
-        id = "zipformer-vi-30M-int8-2026-02-09",
+    /** Vietnamese. */
+    val VI = tinyAsr(
+        file = "vi",
         language = "vi",
-        label = "Zipformer tiếng Việt 30M",
-        url = "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/" +
-            "sherpa-onnx-zipformer-vi-30M-int8-2026-02-09.tar.bz2",
-        sha256 = "da8b637947091829d7ee9eda23da2a4ec7caa399233a3f4e34eb719fb2ea6b9b",
-        sizeBytes = 26_442_384L,
-        archiveRoot = "sherpa-onnx-zipformer-vi-30M-int8-2026-02-09",
-        files = setOf(ENCODER, DECODER, JOINER, TOKENS),
-        hotwordVocabAsset = "hotwords/zipformer-vi-30M-int8-2026-02-09.vocab"
+        label = "TinyASR tiếng Việt",
+        sha256 = "57435cb0ccc03aabd571b15fe550dcb5474f7abc75d4e7f541aaa7d5cf6d25fe",
+        sizeBytes = 36_794_068L
     )
 
-    /** English zipformer small from k2-fsa/sherpa-onnx (Apache-2.0); int8 encoder and joiner. */
-    val EN_SMALL = VoiceModel(
-        id = "zipformer-small-en-2023-06-26",
+    /** English and Russian (also Ukrainian, which the app does not offer). */
+    val EN_RU = tinyAsr(
+        file = "en-ru-uk",
         language = "en",
-        label = "Zipformer English small",
-        url = "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/" +
-            "sherpa-onnx-zipformer-small-en-2023-06-26.tar.bz2",
-        sha256 = "c8bff1091c26c49731cddbcd60ef18061142ea11523df1b73bf1b14451b9c15e",
-        sizeBytes = 112_232_184L,
-        archiveRoot = "sherpa-onnx-zipformer-small-en-2023-06-26",
-        files = setOf(ENCODER, DECODER, JOINER, TOKENS),
-        archiveNames = mapOf(
-            "encoder-epoch-99-avg-1.int8.onnx" to ENCODER,
-            "decoder-epoch-99-avg-1.onnx" to DECODER,
-            "joiner-epoch-99-avg-1.int8.onnx" to JOINER,
-            TOKENS to TOKENS
-        )
+        label = "TinyASR English, русский",
+        sha256 = "5215d4e6c90b9c119f1267862d83833ba5b6ea9c28c5df4ebefe4265e26f2f53",
+        sizeBytes = 33_400_935L,
+        otherLanguages = setOf("ru")
     )
 
-    /** Russian zipformer int8 from k2-fsa/sherpa-onnx. */
-    val RU_ZIPFORMER = VoiceModel(
-        id = "zipformer-ru-int8-2025-04-20",
-        language = "ru",
-        label = "Zipformer русский",
-        url = ARCHIVE_BASE + "sherpa-onnx-zipformer-ru-int8-2025-04-20.tar.bz2",
-        sha256 = "d6a651569aacc9a177259fa54705dd76acae23f6a4d62ea6797bd220d4b57163",
-        sizeBytes = 60_239_942L,
-        archiveRoot = "sherpa-onnx-zipformer-ru-int8-2025-04-20",
-        files = TRANSDUCER_FILES
-    )
-
-    /** Spanish NeMo FastConformer transducer int8 (CC-BY-4.0, NVIDIA). */
-    val ES_NEMO = VoiceModel(
-        id = "nemo-fast-conformer-transducer-es-1424-int8",
+    /** Spanish and Portuguese (also English and Italian). */
+    val ES_PT = tinyAsr(
+        file = "en-es-it-pt",
         language = "es",
-        label = "FastConformer español",
-        url = ARCHIVE_BASE + "sherpa-onnx-nemo-fast-conformer-transducer-es-1424-int8.tar.bz2",
-        sha256 = "d6d29ffd560c366da1b177b71e79d8733a9a9910dd1ace282d9bfae94e056210",
-        sizeBytes = 107_246_685L,
-        archiveRoot = "sherpa-onnx-nemo-fast-conformer-transducer-es-1424-int8",
-        files = TRANSDUCER_FILES,
-        archiveNames = NEMO_NAMES,
-        family = ModelFamily.NEMO_TRANSDUCER
+        label = "TinyASR español, português",
+        sha256 = "7f2dcfcf16abd076769291aff538afa48ae08697c1ec69b90c7b9896f28b2e20",
+        sizeBytes = 32_201_841L,
+        otherLanguages = setOf("pt")
     )
 
-    /** French (and en/de/es) NeMo FastConformer transducer int8 (CC-BY-4.0, NVIDIA). */
-    val FR_NEMO = VoiceModel(
-        id = "nemo-fast-conformer-transducer-en-de-es-fr-14288-int8",
+    /** French (also German). */
+    val FR = tinyAsr(
+        file = "fr-de",
         language = "fr",
-        label = "FastConformer français",
-        url = ARCHIVE_BASE + "sherpa-onnx-nemo-fast-conformer-transducer-en-de-es-fr-14288-int8.tar.bz2",
-        sha256 = "69416bd0845a8c1e78a110e7a6434fcf94af0c0c905d4d4d288e42d7b013af74",
-        sizeBytes = 106_902_947L,
-        archiveRoot = "sherpa-onnx-nemo-fast-conformer-transducer-en-de-es-fr-14288-int8",
-        files = TRANSDUCER_FILES,
-        archiveNames = NEMO_NAMES,
-        family = ModelFamily.NEMO_TRANSDUCER
+        label = "TinyASR français",
+        sha256 = "bad824503ae2250abab9004e36e863746e540209e01200a2294314e185a6b226",
+        sizeBytes = 32_274_593L
     )
 
-    /** Chinese (also en, ja, ko, yue) SenseVoice int8 from FunASR. */
-    val ZH_SENSE_VOICE = VoiceModel(
-        id = "sense-voice-zh-en-ja-ko-yue-int8-2025-09-09",
+    /** Mandarin. */
+    val ZH = tinyAsr(
+        file = "zh",
         language = "zh",
-        label = "SenseVoice 中文",
-        url = ARCHIVE_BASE + "sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2025-09-09.tar.bz2",
-        sha256 = "7305f7905bfcf77fa0b39388a313f3da35c68d971661a65475b56fb2162c8e63",
-        sizeBytes = 165_783_878L,
-        archiveRoot = "sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2025-09-09",
-        files = SINGLE_MODEL_FILES,
-        family = ModelFamily.SENSE_VOICE
+        label = "TinyASR 中文",
+        sha256 = "533cd1ccf30fc6f4e0308dfa81f80f0323bacc51a927c1850a24e7a8e176bb59",
+        sizeBytes = 37_248_428L
     )
 
-    /** Omnilingual ASR 300M CTC int8 (Apache-2.0, Meta): one download for the languages without a model of their own. */
-    val OMNILINGUAL = VoiceModel(
-        id = "omnilingual-asr-300M-ctc-v2-int8-2026-02-05",
+    /** Arabic. */
+    val AR = tinyAsr(
+        file = "ar",
         language = "ar",
-        label = "Omnilingual ASR 300M",
-        url = ARCHIVE_BASE + "sherpa-onnx-omnilingual-asr-1600-languages-300M-ctc-v2-int8-2026-02-05.tar.bz2",
-        sha256 = "951b32409aade32bd525310bb39e9666773ba3fc611a39e817f620936d76c631",
-        sizeBytes = 292_313_120L,
-        archiveRoot = "sherpa-onnx-omnilingual-asr-1600-languages-300M-ctc-v2-int8-2026-02-05",
-        files = SINGLE_MODEL_FILES,
-        family = ModelFamily.OMNILINGUAL_CTC,
-        otherLanguages = setOf("pt", "th", "id", "kk")
+        label = "TinyASR العربية",
+        sha256 = "ab77dcb6a17fd2b4b0d0ecf1534f6b1147ab28dbabcd6e5a4c4340bdd5eeb4e3",
+        sizeBytes = 31_288_180L
     )
 
-    val all: List<VoiceModel> = listOf(VI_30M, EN_SMALL, RU_ZIPFORMER, ES_NEMO, FR_NEMO, ZH_SENSE_VOICE, OMNILINGUAL)
+    /** Indonesian (also Malay). */
+    val ID = tinyAsr(
+        file = "id-ms",
+        language = "id",
+        label = "TinyASR Indonesia",
+        sha256 = "5f4dc3a9a59b4ffbac3dfcef3cbd487c1859cb3967f38c1400e7a85230ae7eac",
+        sizeBytes = 31_307_736L
+    )
+
+    /** Thai (also Lao). */
+    val TH = tinyAsr(
+        file = "th-lo",
+        language = "th",
+        label = "TinyASR ไทย",
+        sha256 = "0293cfe94a3a344c308365e348570427d6436f7bcc737da961d69eedc4c2b7d8",
+        sizeBytes = 36_804_870L
+    )
+
+    /** Kazakh (also Kyrgyz). */
+    val KK = tinyAsr(
+        file = "kk-ky",
+        language = "kk",
+        label = "TinyASR қазақша",
+        sha256 = "9af0bc3bb49824d7c5e02a9f81118b19d5d8984af75479a8ab18e8e0ccc7bd12",
+        sizeBytes = 37_766_858L
+    )
+
+    val all: List<VoiceModel> = listOf(VI, EN_RU, ES_PT, FR, ZH, AR, ID, TH, KK)
 
     fun forLanguage(language: String): VoiceModel? = all.firstOrNull { language in it.languages }
 
     fun languages(): List<String> = all.flatMap { it.languages }.distinct()
+
+    @Suppress("LongParameterList")
+    private fun tinyAsr(
+        file: String,
+        language: String,
+        label: String,
+        sha256: String,
+        sizeBytes: Long,
+        otherLanguages: Set<String> = emptySet()
+    ) = VoiceModel(
+        id = "tinyasr-$file-2026-12-29",
+        language = language,
+        label = label,
+        url = "$TINYASR_BASE$file.tzf.gz",
+        sha256 = sha256,
+        sizeBytes = sizeBytes,
+        archiveRoot = "",
+        files = setOf(TZF),
+        packing = Packing.GZIP,
+        family = ModelFamily.TINYASR,
+        otherLanguages = otherLanguages
+    )
 }

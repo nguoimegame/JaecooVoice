@@ -12,3 +12,6 @@
 
 # libjaecoo-espeak.so binds Java_com_example_jaecoovoice_engine_EspeakNative_* by name.
 -keep class com.example.jaecoovoice.engine.EspeakNative { native <methods>; }
+
+# libjaecoo_tinyasr.so binds Java_com_example_jaecoovoice_engine_TinyAsrNative_* by name.
+-keep class com.example.jaecoovoice.engine.TinyAsrNative { native <methods>; }

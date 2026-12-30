@@ -84,6 +84,17 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
+      # libjaecoo_tinyasr.so (app/src/main/rust). rust-toolchain.toml there names the version and Android targets;
+      # Gradle needs the NDK's clang as its linker.
+      - name: Setup Rust and the NDK
+        working-directory: app/src/main/rust
+        run: |
+          rustup toolchain install "$(sed -n 's/^channel = "\(.*\)"/\1/p' rust-toolchain.toml)" --profile minimal \
+            --target aarch64-linux-android --target x86_64-linux-android
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;27.0.12077973" > /dev/null || true
+          test -d "$ANDROID_HOME/ndk/27.0.12077973"
+          cargo test --release --lib --locked
+
       - name: Restore the signing key
         env:
           JAECOO_KEYSTORE_B64: ${{ secrets.JAECOO_KEYSTORE_B64 }}

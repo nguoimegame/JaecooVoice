@@ -8,10 +8,9 @@ import android.os.Bundle
 import android.speech.RecognizerIntent
 import android.widget.TextView
 import com.example.jaecoovoice.engine.EngineCore
+import com.example.jaecoovoice.engine.InstalledModels
 import com.example.jaecoovoice.engine.LanguageResolver
 import com.example.jaecoovoice.engine.ListenSink
-import com.example.jaecoovoice.engine.ModelCatalog
-import com.example.jaecoovoice.engine.ModelStore
 import com.example.jaecoovoice.ui.VoiceWaveView
 import java.util.Locale
 
@@ -54,7 +53,7 @@ class RecognizeSpeechActivity : Activity() {
     }
 
     private fun start() {
-        val installed = ModelCatalog.all.filter { ModelStore.isInstalled(filesDir, it) }.flatMap { it.languages }.toSet()
+        val installed = InstalledModels.languages(filesDir)
         val language = LanguageResolver.forOtherApp(intent.getStringExtra(RecognizerIntent.EXTRA_LANGUAGE), Locale.getDefault().language, installed)
         if (language == null) {
             end(null)

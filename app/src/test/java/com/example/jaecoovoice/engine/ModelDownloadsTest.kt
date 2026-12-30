@@ -22,7 +22,7 @@ class ModelDownloadsTest {
         }
     }
 
-    private val vi = ModelCatalog.VI_30M
+    private val vi = ModelCatalog.VI
     private val executor = ManualExecutor()
 
     @Test

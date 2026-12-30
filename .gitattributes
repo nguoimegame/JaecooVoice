@@ -3,3 +3,4 @@ gradlew text eol=lf
 *.keystore binary
 *.jar binary
 *.vocab text eol=lf
+*.onnx binary

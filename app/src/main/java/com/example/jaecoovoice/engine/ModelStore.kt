@@ -8,6 +8,7 @@ import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 import java.security.MessageDigest
+import java.util.zip.GZIPInputStream
 
 /**
  * Models are not packed in the APK: they download to `filesDir/models/<language>/<id>/`. The
@@ -56,7 +57,13 @@ object ModelStore {
             download(open(model.url), model.sizeBytes, archive, onProgress)
             check(sha256(archive) == model.sha256) { "Gói tải về bị hỏng (sha256 không khớp)" }
             staging.deleteRecursively()
-            archive.inputStream().use { extractTarBz2(it, staging, model.archiveRoot, model.files, model.archiveNames) }
+            staging.mkdirs()
+            archive.inputStream().use {
+                when (model.packing) {
+                    Packing.TAR_BZ2 -> extractTarBz2(it, staging, model.archiveRoot, model.files, model.archiveNames)
+                    Packing.GZIP -> copyEntry(GZIPInputStream(it, BUFFER), File(staging, model.files.single()))
+                }
+            }
             check(model.files.all { File(staging, it).length() > 0L }) { "Gói tải về thiếu file mô hình" }
             val target = dir(filesDir, model)
             target.deleteRecursively()

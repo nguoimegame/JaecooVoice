@@ -19,37 +19,46 @@ class ModelCatalogTest {
 
     @Test
     fun lookupIgnoresUnknownLanguages() {
-        assertEquals(ModelCatalog.VI_30M, ModelCatalog.forLanguage("vi"))
-        assertEquals(ModelCatalog.EN_SMALL, ModelCatalog.forLanguage("en"))
+        assertEquals(ModelCatalog.VI, ModelCatalog.forLanguage("vi"))
         assertNull(ModelCatalog.forLanguage("de"))
     }
 
     @Test
-    fun languagesWithoutAModelOfTheirOwnShareOneDownload() {
-        val omnilingual = ModelCatalog.OMNILINGUAL
-        listOf("ar", "pt", "th", "id", "kk").forEach { assertSame(omnilingual, ModelCatalog.forLanguage(it)) }
+    fun languagesOfOneFileShareOneDownload() {
+        assertSame(ModelCatalog.forLanguage("en"), ModelCatalog.forLanguage("ru"))
+        assertSame(ModelCatalog.forLanguage("es"), ModelCatalog.forLanguage("pt"))
     }
 
     @Test
-    fun modelIdsAreUnique() = assertEquals(ModelCatalog.all.size, ModelCatalog.all.map { it.id }.toSet().size)
+    fun modelIdsAreUnique() {
+        val all = ModelCatalog.all + LegacyModels.all
+        assertEquals(all.size, all.map { it.id }.toSet().size)
+    }
 
     @Test
-    fun everyModelListsFilesItsFamilyLoads() {
-        val transducer = setOf(ModelCatalog.ENCODER, ModelCatalog.DECODER, ModelCatalog.JOINER, ModelCatalog.TOKENS)
-        val single = setOf(ModelCatalog.MODEL, ModelCatalog.TOKENS)
+    fun everyModelIsOnePinnedTinyAsrFile() {
         for (model in ModelCatalog.all) {
-            val expected = if (model.family == ModelFamily.TRANSDUCER || model.family == ModelFamily.NEMO_TRANSDUCER) transducer else single
-            assertEquals(model.id, expected, model.files)
-            assertEquals(model.id, 64, model.sha256.length)
-            assertTrue(model.id, model.url.endsWith("${model.archiveRoot}.tar.bz2") || model.url.endsWith(".tar.bz2"))
-            // Archive names, when given, must land on exactly the files the engine loads.
-            if (model.archiveNames.isNotEmpty()) assertEquals(model.id, model.files, model.archiveNames.values.toSet())
+            assertEquals(model.id, ModelFamily.TINYASR, model.family)
+            assertEquals(model.id, Packing.GZIP, model.packing)
+            assertEquals(model.id, setOf(ModelCatalog.TZF), model.files)
+            assertTrue(model.id, Regex("[0-9a-f]{64}").matches(model.sha256))
+            assertTrue(model.id, Regex("https://.*/resolve/[0-9a-f]{40}/models/.*\\.tzf\\.gz").matches(model.url))
         }
     }
 
     @Test
-    fun theVietnameseModelKeepsItsStoredIdentity() {
-        assertEquals("zipformer-vi-30M-int8-2026-02-09", ModelCatalog.VI_30M.id)
-        assertEquals(26_442_384L, ModelCatalog.VI_30M.sizeBytes)
+    fun everyOldModelListsFilesItsFamilyLoads() {
+        val transducer = setOf(LegacyModels.ENCODER, LegacyModels.DECODER, LegacyModels.JOINER, LegacyModels.TOKENS)
+        val single = setOf(LegacyModels.MODEL, LegacyModels.TOKENS)
+        for (model in LegacyModels.all) {
+            val expected = if (model.family == ModelFamily.TRANSDUCER || model.family == ModelFamily.NEMO_TRANSDUCER) transducer else single
+            assertEquals(model.id, expected, model.files)
+        }
+    }
+
+    @Test
+    fun oldModelsKeepTheirStoredIdentity() {
+        assertEquals(appLanguages, LegacyModels.all.flatMap { it.languages }.toSet())
+        assertEquals("zipformer-vi-30M-int8-2026-02-09", LegacyModels.VI_30M.id)
     }
 }

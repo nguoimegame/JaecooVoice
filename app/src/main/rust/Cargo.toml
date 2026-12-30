@@ -1,0 +1,24 @@
+[package]
+name = "jaecoo-tinyasr"
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-only"
+publish = false
+
+[lib]
+name = "jaecoo_tinyasr"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+tinyasr = { path = "third_party/tinyasr" }
+
+[target.'cfg(target_os = "android")'.dependencies]
+jni = { version = "0.21", default-features = false }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = true
+# Unwind, not abort: a panic in the recognizer becomes a Java exception (src/android.rs).
+panic = "unwind"

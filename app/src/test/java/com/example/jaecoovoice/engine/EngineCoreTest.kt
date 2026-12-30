@@ -96,7 +96,7 @@ class EngineCoreTest {
         decodeExecutor = decodeExecutor,
         modelFor = ModelCatalog::forLanguage,
         installedDir = { if (installed) File("models") else null },
-        engineFactory = { _, _ -> engine().also { if (it is FakeEngine) engines += it } },
+        engineFactory = { _, _, _ -> engine().also { if (it is FakeEngine) engines += it } },
         mic = EngineCore.MicSetup(
             sources = store,
             hasPermission = { permission },

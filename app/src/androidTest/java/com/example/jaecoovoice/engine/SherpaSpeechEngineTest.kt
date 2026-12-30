@@ -12,7 +12,7 @@ import java.nio.ByteOrder
 
 /**
  * Runs the real model on sample wavs (16 kHz mono 16-bit) to prove the native library and its
- * config load. Needs the model installed (JaecooApp's Voice tab → Download model) and wavs pushed
+ * config load. Needs the old Vietnamese model, from a JaecooVoice before tinyasr, still installed and wavs pushed
  * to `/data/local/tmp/vi_<n>.wav`; skipped otherwise.
  */
 @RunWith(AndroidJUnit4::class)
@@ -27,11 +27,11 @@ class SherpaSpeechEngineTest {
     @Test
     fun transcribesTheSampleWavs() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        assumeTrue(ModelStore.isInstalled(context.filesDir, ModelCatalog.VI_30M))
+        assumeTrue(ModelStore.isInstalled(context.filesDir, LegacyModels.VI_30M))
         val wavs = (0..2).map { File("/data/local/tmp/vi_$it.wav") }.filter { it.exists() }
         assumeTrue(wavs.isNotEmpty())
 
-        val engine = SherpaSpeechEngine(ModelCatalog.VI_30M, ModelStore.dir(context.filesDir, ModelCatalog.VI_30M))
+        val engine = SherpaSpeechEngine(LegacyModels.VI_30M, ModelStore.dir(context.filesDir, LegacyModels.VI_30M))
         try {
             for (wav in wavs) {
                 val started = System.nanoTime()

@@ -72,12 +72,12 @@ class HotwordsTest {
 
     @Test
     fun onlyTheVietnameseModelShipsAVocabulary() {
-        assertTrue(ModelCatalog.VI_30M.hotwordVocabAsset != null)
-        assertTrue(ModelCatalog.EN_SMALL.hotwordVocabAsset == null)
+        assertTrue(LegacyModels.VI_30M.hotwordVocabAsset != null)
+        assertTrue(LegacyModels.EN_SMALL.hotwordVocabAsset == null)
     }
 
     @Test
     fun viModelStaysInstalledWithoutAnyExtraFile() {
-        assertEquals(setOf("encoder.int8.onnx", "decoder.onnx", "joiner.int8.onnx", "tokens.txt").size, ModelCatalog.VI_30M.files.size)
+        assertEquals(setOf("encoder.int8.onnx", "decoder.onnx", "joiner.int8.onnx", "tokens.txt").size, LegacyModels.VI_30M.files.size)
     }
 }

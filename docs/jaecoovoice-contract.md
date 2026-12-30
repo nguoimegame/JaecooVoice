@@ -1,6 +1,6 @@
 # Hợp đồng JaecooApp ↔ JaecooVoice
 
-JaecooApp và JaecooVoice là **hai app riêng**, mỗi app một repo. JaecooVoice giữ micro và nhận dạng giọng nói (sherpa-onnx, model); JaecooApp giữ mọi thứ còn lại, kể cả phần hiểu câu và chạy lệnh. Hai app chỉ nói chuyện qua Binder (AIDL), không dùng chung thư viện hay module Gradle. Tài liệu này có ở cả hai repo với nội dung giống nhau; đổi hợp đồng thì sửa cả hai bên cùng lúc.
+JaecooApp và JaecooVoice là **hai app riêng**, mỗi app một repo. JaecooVoice giữ micro và nhận dạng giọng nói (tinyasr, model); JaecooApp giữ mọi thứ còn lại, kể cả phần hiểu câu và chạy lệnh. Hai app chỉ nói chuyện qua Binder (AIDL), không dùng chung thư viện hay module Gradle. Tài liệu này có ở cả hai repo với nội dung giống nhau; đổi hợp đồng thì sửa cả hai bên cùng lúc.
 
 Thiết kế: `docs/superpowers/specs/2026-10-30-voice-apk-split-design.md` (repo JaecooApp).
 
@@ -84,7 +84,7 @@ oneway interface ITtsCallback {
 | `supported` | boolean | danh mục có model cho ngôn ngữ này |
 | `installed` | boolean | model đã tải và giải nén đủ file |
 | `downloading` | boolean | đang tải |
-| `label` | String | tên model, vd "Zipformer tiếng Việt 30M" |
+| `label` | String | tên model, vd "TinyASR tiếng Việt" |
 | `sizeBytes` | long | dung lượng gói tải về |
 | `loadError` | String | chỉ có khi model đã cài mà lần nạp gần nhất lỗi |
 
@@ -121,13 +121,15 @@ oneway interface ITtsCallback {
 - **Xoay nguồn mic** (`VOICE_RECOGNITION` → `MIC` → `VOICE_COMMUNICATION` → `CAMCORDER`) nằm trong JaecooVoice. Gặp `NO_SPEECH` hay `MIC_SILENT` mà mức đỉnh dưới 0,002 thì lượt sau thử nguồn kế tiếp.
 - Engine nạp lười, chỉ giữ engine của một ngôn ngữ, thả sau 5 phút không dùng.
 - **Danh mục model nằm cứng trong JaecooVoice.** Thêm ngôn ngữ thì phát hành bản JaecooVoice mới, không đổi hợp đồng.
+- **Chữ nhận dạng được** (`onResult`) có thể có chữ hoa, dấu câu, chữ số và ký hiệu (vd "Đặt điều hòa 22 độ.", "50%"): bên nhận phải tự chuẩn hoá trước khi hiểu lệnh.
+- **Đổi model sau khi cập nhật:** máy còn model đời cũ thì `modelStatus` vẫn báo `installed` và `listen` dùng model đó; khi được gọi `warmUp` trên mạng không tính cước, JaecooVoice tự tải model mới rồi xoá model cũ. `downloadModel` tải ngay model mới; `deleteModel` xoá cả hai.
 - **TTS (Text-To-Speech):**
   - `speak(text, language, cb)`: tổng hợp và phát âm thanh phản hồi qua AudioTrack offline bằng model VITS/Piper của sherpa-onnx. Khi bắt đầu phát, engine gọi `cb.onStart()`, phát xong gọi `cb.onDone()`. Nếu lỗi gọi `cb.onError(message)`. Tổng hợp không ra mẫu âm thanh nào cũng là lỗi: engine gọi `cb.onError` với một trong các lý do `tts model not installed: <lang>`, `tts model failed to load: <lang>`, `espeak phonemizer unavailable: <voice>`, `tts synthesis failed: <lang>`, `tts produced no audio: <lang>`. Bị ngắt (`stopSpeaking`, lượt `speak`/`listen` mới) thì không gọi gì thêm. Model Piper được phiên âm bằng espeak-ng của JaecooVoice (`filesDir/espeak-ng-data`, dùng chung cho mọi model Piper), không qua `dataDir` của sherpa-onnx.
   - Audio Focus: Khi phát âm, engine xin quyền `AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK` stream `USAGE_ASSISTANT` để hạ âm lượng nhạc nền xe hơi; phát xong hoặc bị dừng thì nhả Audio Focus.
   - `stopSpeaking()`: ngắt lời phát âm lập tức (< 20ms) và nhả Audio Focus.
   - `isSpeaking()`: trả về true nếu đang trong quá trình phát âm.
   - `warmUp(listenLanguage, speakLanguage)` (từ API 3): nạp sẵn engine nhận dạng của `listenLanguage` và engine TTS (kèm espeak-ng) của `speakLanguage` để lượt `listen`/`speak` kế tiếp không phải chờ nạp. Trả về ngay, không có callback. Chuỗi rỗng thì bỏ qua phần đó; model chưa cài, ngôn ngữ lạ hay nạp lỗi cũng không báo gì (lỗi hiện ra ở `listen`/`speak` như thường). Đang có lượt nghe thì phần nhận dạng bị bỏ qua. JaecooApp chỉ gọi khi `apiVersion() >= 3`; bản thấp hơn vẫn dùng được, chỉ không có `warmUp`.
-- `listenWith(language, options, cb)` (từ API 4): như `listen`, kèm Bundle tuỳ chọn. Khoá `hotwords` (`ArrayList<String>`, tối đa 500 cụm, chữ thường có dấu) là các cụm từ bộ nhận dạng nên ưu tiên nghe (tên app đã cài, câu lệnh mẫu, địa điểm). JaecooVoice tự đổi sang dạng model cần và bỏ cụm nào có chữ model không biết; model không hỗ trợ hotwords (hiện chỉ tiếng Việt có) thì bỏ qua. Khoá lạ bị bỏ qua, thiếu khoá thì như `listen`. JaecooApp gửi danh sách mỗi lượt nghe (JaecooVoice không giữ trạng thái) và chỉ gọi khi `apiVersion() >= 4`. Từ API 4, mọi lượt nghe bằng model tiếng Việt dùng `modified_beam_search` (kể cả `listen`); danh sách hotwords không được ghi vào log. Thiết kế: `docs/superpowers/specs/2026-11-12-voice-hotwords-design.md`.
+- `listenWith(language, options, cb)` (từ API 4): như `listen`, kèm Bundle tuỳ chọn. Khoá `hotwords` (`ArrayList<String>`, tối đa 500 cụm, chữ thường có dấu) là các cụm từ bộ nhận dạng nên ưu tiên nghe (tên app đã cài, câu lệnh mẫu, địa điểm). JaecooVoice tự đổi sang dạng model cần và bỏ cụm nào có chữ model không biết. Mọi model hiện tại đều hỗ trợ hotwords (model sherpa-onnx đời cũ còn lại trên máy thì chỉ tiếng Việt). Khoá lạ bị bỏ qua, thiếu khoá thì như `listen`. JaecooApp gửi danh sách mỗi lượt nghe (JaecooVoice không giữ trạng thái) và chỉ gọi khi `apiVersion() >= 4`. Danh sách hotwords không được ghi vào log. Thiết kế: `docs/superpowers/specs/2026-11-12-voice-hotwords-design.md`.
 - **Đổi phiên bản:** `apiVersion()` hiện là `4`. Khi thêm hàm hay đổi nghĩa thì tăng số, bên gọi kiểm tra trước khi dùng. JaecooApp gặp bản thấp hơn bản nó cần thì coi như JaecooVoice quá cũ và đề nghị cập nhật.
 
 ## App khác

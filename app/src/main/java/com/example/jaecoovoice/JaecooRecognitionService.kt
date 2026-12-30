@@ -7,10 +7,9 @@ import android.speech.RecognitionService
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import com.example.jaecoovoice.engine.EngineCore
+import com.example.jaecoovoice.engine.InstalledModels
 import com.example.jaecoovoice.engine.LanguageResolver
 import com.example.jaecoovoice.engine.ListenSink
-import com.example.jaecoovoice.engine.ModelCatalog
-import com.example.jaecoovoice.engine.ModelStore
 import com.example.jaecoovoice.engine.RecognitionErrors
 import com.example.jaecoovoice.engine.VoiceLog
 import java.util.Locale
@@ -30,7 +29,7 @@ class JaecooRecognitionService : RecognitionService() {
 
     override fun onStartListening(recognizerIntent: Intent?, listener: Callback?) {
         val callback = listener ?: return
-        val installed = ModelCatalog.all.filter { ModelStore.isInstalled(filesDir, it) }.flatMap { it.languages }.toSet()
+        val installed = InstalledModels.languages(filesDir)
         val language = LanguageResolver.forOtherApp(
             recognizerIntent?.getStringExtra(RecognizerIntent.EXTRA_LANGUAGE),
             Locale.getDefault().language,

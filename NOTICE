@@ -16,9 +16,16 @@ The APK links the following GPL-3.0 component into its own native library
 This app bundles or downloads the following third-party components, each under the
 Apache License, Version 2.0 (https://www.apache.org/licenses/LICENSE-2.0):
 
+- tinyasr (https://github.com/dkaraush/tinyasr), the speech recognizer, modified (see
+  app/src/main/rust/third_party/README.md); its Rust dependencies are listed in
+  app/src/main/rust/Cargo.lock, each under MIT, Apache-2.0 or a similarly permissive license.
+- Its speech models (https://huggingface.co/TelegramMessenger/TinyASR), downloaded at run time.
+- Silero VAD (https://github.com/snakers4/silero-vad), MIT License, in the APK as
+  assets/tinyasr/silero_vad.onnx.
 - sherpa-onnx (https://github.com/k2-fsa/sherpa-onnx), including the ONNX Runtime
   native library it ships with (MIT License, https://github.com/microsoft/onnxruntime).
-- Speech models, downloaded at run time from the sherpa-onnx releases:
+- Speech models that versions before tinyasr downloaded from the sherpa-onnx releases. This
+  version no longer downloads them, and uses one only until its replacement is installed:
   - zipformer vi 30M, zipformer small en (k2-fsa), zipformer ru (alphacep/vosk-model-ru):
     Apache License 2.0.
   - Omnilingual ASR 300M CTC (Meta Platforms): Apache License 2.0.

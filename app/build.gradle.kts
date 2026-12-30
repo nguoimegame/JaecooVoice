@@ -54,6 +54,34 @@ tasks.named("preBuild") {
     dependsOn(downloadSherpaOnnx)
 }
 
+// libjaecoo_tinyasr.so, the speech recognizer (src/main/rust). Needs rustup; rust-toolchain.toml there names the
+// compiler and targets. As with the other native code, only debug builds carry x86_64 (emulator).
+fun registerTinyAsr(abi: String, target: String) = tasks.register<Exec>("buildTinyAsr-$abi") {
+    val crate = file("src/main/rust")
+    val targetDir = layout.buildDirectory.dir("tinyasr/$target").get().asFile
+    val built = targetDir.resolve("$target/release/libjaecoo_tinyasr.so")
+    val into = layout.buildDirectory.dir("tinyasr/jniLibs-$abi/$abi").get().asFile
+    val os = System.getProperty("os.name").lowercase()
+    val host = when {
+        os.startsWith("windows") -> "windows-x86_64"
+        os.startsWith("mac") -> "darwin-x86_64"
+        else -> "linux-x86_64"
+    }
+    val clang = androidComponents.sdkComponents.ndkDirectory.get().asFile
+        .resolve("toolchains/llvm/prebuilt/$host/bin/${target}29-clang${if (os.startsWith("windows")) ".cmd" else ""}")
+    workingDir = crate
+    environment("CARGO_TARGET_${target.uppercase().replace('-', '_')}_LINKER", clang.path)
+    // 16 KB pages, as libjaecoo-espeak.so.
+    environment("RUSTFLAGS", "-Clink-arg=-Wl,-z,max-page-size=16384")
+    commandLine("cargo", "build", "--release", "--lib", "--locked", "--target", target, "--target-dir", targetDir.path)
+    inputs.files(fileTree(crate) { exclude("target/**") })
+    outputs.dir(into)
+    doLast { built.copyTo(into.resolve(built.name), overwrite = true) }
+}
+
+val tinyAsrArm64 = registerTinyAsr("arm64-v8a", "aarch64-linux-android")
+val tinyAsrX64 = registerTinyAsr("x86_64", "x86_64-linux-android")
+
 android {
     namespace = "com.example.jaecoovoice"
     compileSdk {
@@ -85,6 +113,9 @@ android {
             version = "3.22.1"
         }
     }
+
+    sourceSets.getByName("main").jniLibs.directories.add(layout.buildDirectory.dir("tinyasr/jniLibs-arm64-v8a").get().asFile.path)
+    sourceSets.getByName("debug").jniLibs.directories.add(layout.buildDirectory.dir("tinyasr/jniLibs-x86_64").get().asFile.path)
 
     buildFeatures {
         // The contract with JaecooApp (src/main/aidl, docs/jaecoovoice-contract.md).
@@ -142,9 +173,12 @@ android {
     }
 }
 
+tasks.matching { it.name == "preDebugBuild" }.configureEach { dependsOn(tinyAsrArm64, tinyAsrX64) }
+tasks.matching { it.name == "preReleaseBuild" }.configureEach { dependsOn(tinyAsrArm64) }
+
 dependencies {
     implementation(libs.androidx.core.ktx)
-    // Offline speech recognition (Apache-2.0). Not on Maven; downloadSherpaOnnx fetches it.
+    // Offline TTS, and recognition with models from before tinyasr (Apache-2.0). Not on Maven; downloadSherpaOnnx fetches it.
     implementation(files("libs/$sherpaOnnxAar"))
     // Unpacks downloaded models (.tar.bz2). Apache-2.0.
     implementation(libs.commons.compress)

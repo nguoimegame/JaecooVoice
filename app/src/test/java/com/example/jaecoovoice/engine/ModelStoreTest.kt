@@ -13,6 +13,7 @@ import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.security.MessageDigest
+import java.util.zip.GZIPOutputStream
 
 class ModelStoreTest {
 
@@ -96,7 +97,7 @@ class ModelStoreTest {
         val filesDir = temp.root
         assertEquals(
             File(filesDir, "models/vi/zipformer-vi-30M-int8-2026-02-09"),
-            ModelStore.dir(filesDir, ModelCatalog.VI_30M)
+            ModelStore.dir(filesDir, LegacyModels.VI_30M)
         )
     }
 
@@ -122,6 +123,30 @@ class ModelStoreTest {
         assertEquals(ModelStore.InstallResult.Success, result)
         assertTrue(ModelStore.isInstalled(filesDir, good))
         assertEquals(100, progress.last())
+    }
+
+    private fun gzip(text: String): ByteArray = ByteArrayOutputStream().also { out -> GZIPOutputStream(out).use { it.write(text.toByteArray()) } }.toByteArray()
+
+    @Test
+    fun aGzippedFileInstallsUnderItsName() {
+        val data = gzip("weights")
+        val single = model.copy(sha256 = sha256(data), files = setOf("model.tzf"), packing = Packing.GZIP)
+
+        val result = ModelStore.install(temp.root, single, {}) { ByteArrayInputStream(data) }
+
+        assertEquals(ModelStore.InstallResult.Success, result)
+        assertEquals("weights", File(ModelStore.dir(temp.root, single), "model.tzf").readText())
+    }
+
+    @Test
+    fun aCutOffGzipIsNotInstalled() {
+        val data = gzip("weights".repeat(50)).let { it.copyOf(it.size - 12) }
+        val single = model.copy(sha256 = sha256(data), files = setOf("model.tzf"), packing = Packing.GZIP)
+
+        val result = ModelStore.install(temp.root, single, {}) { ByteArrayInputStream(data) }
+
+        assertTrue(result is ModelStore.InstallResult.Failed)
+        assertFalse(ModelStore.isInstalled(temp.root, single))
     }
 
     @Test

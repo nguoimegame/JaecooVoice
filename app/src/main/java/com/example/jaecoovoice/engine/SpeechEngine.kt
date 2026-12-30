@@ -22,7 +22,7 @@ interface SpeechEngine {
 }
 
 /**
- * sherpa-onnx offline recognizer for one model of [ModelCatalog]; the model's family picks the
+ * sherpa-onnx offline recognizer for one model of [LegacyModels]; the model's family picks the
  * config. Building the recognizer takes about a second, so [EngineCore] keeps one; [transcribe]
  * is serialized.
  */
@@ -37,7 +37,7 @@ class SherpaSpeechEngine(
     private val decoding = decodingFor(model.family, vocab)
 
     /** Letters the model has tokens for; hotwords with any other letter are dropped before they reach the native code. */
-    private val alphabet: Set<Char> = if (decoding.beam) HotwordFormat.alphabet(File(modelDir, ModelCatalog.TOKENS)) else emptySet()
+    private val alphabet: Set<Char> = if (decoding.beam) HotwordFormat.alphabet(File(modelDir, LegacyModels.TOKENS)) else emptySet()
 
     private val recognizer = OfflineRecognizer(
         null,
@@ -87,13 +87,14 @@ class SherpaSpeechEngine(
 
         internal fun modelConfig(model: VoiceModel, dir: File, numThreads: Int): OfflineModelConfig {
             fun path(name: String) = File(dir, name).absolutePath
-            val base = OfflineModelConfig(tokens = path(ModelCatalog.TOKENS), numThreads = numThreads, debug = false)
+            val base = OfflineModelConfig(tokens = path(LegacyModels.TOKENS), numThreads = numThreads, debug = false)
             val transducer = OfflineTransducerModelConfig(
-                encoder = path(ModelCatalog.ENCODER),
-                decoder = path(ModelCatalog.DECODER),
-                joiner = path(ModelCatalog.JOINER)
+                encoder = path(LegacyModels.ENCODER),
+                decoder = path(LegacyModels.DECODER),
+                joiner = path(LegacyModels.JOINER)
             )
             return when (model.family) {
+                ModelFamily.TINYASR -> error("${model.id} is a tinyasr model")
                 ModelFamily.TRANSDUCER -> base.apply { this.transducer = transducer }
                 ModelFamily.NEMO_TRANSDUCER -> base.apply {
                     this.transducer = transducer
@@ -101,13 +102,13 @@ class SherpaSpeechEngine(
                 }
                 ModelFamily.SENSE_VOICE -> base.apply {
                     senseVoice = OfflineSenseVoiceModelConfig(
-                        model = path(ModelCatalog.MODEL),
+                        model = path(LegacyModels.MODEL),
                         language = model.language,
                         useInverseTextNormalization = true
                     )
                 }
                 ModelFamily.OMNILINGUAL_CTC -> base.apply {
-                    omnilingual = OfflineOmnilingualAsrCtcModelConfig(model = path(ModelCatalog.MODEL))
+                    omnilingual = OfflineOmnilingualAsrCtcModelConfig(model = path(LegacyModels.MODEL))
                 }
             }
         }

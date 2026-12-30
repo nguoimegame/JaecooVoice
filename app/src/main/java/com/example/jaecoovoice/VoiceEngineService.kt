@@ -17,11 +17,13 @@ import com.example.jaecoovoice.engine.IListenCallback
 import com.example.jaecoovoice.engine.IModelCallback
 import com.example.jaecoovoice.engine.ITtsCallback
 import com.example.jaecoovoice.engine.IVoiceEngine
+import com.example.jaecoovoice.engine.InstalledModels
 import com.example.jaecoovoice.engine.ListenSink
 import com.example.jaecoovoice.engine.ModelCatalog
 import com.example.jaecoovoice.engine.ModelDownloads
 import com.example.jaecoovoice.engine.ModelListener
 import com.example.jaecoovoice.engine.ModelStore
+import com.example.jaecoovoice.engine.ModelUpgrade
 import com.example.jaecoovoice.engine.PreviousRun
 import com.example.jaecoovoice.engine.StatusKeys
 import com.example.jaecoovoice.engine.TtsCache
@@ -76,7 +78,7 @@ class VoiceEngineService : Service() {
         override fun modelStatus(language: String?): Bundle {
             enforceCaller()
             val lang = language.orEmpty()
-            val model = ModelCatalog.forLanguage(lang)
+            val model = InstalledModels.forLanguage(filesDir, lang)
             val status = StatusKeys.status(
                 language = lang,
                 model = model,
@@ -107,9 +109,8 @@ class VoiceEngineService : Service() {
 
         override fun deleteModel(language: String?) {
             enforceCaller()
-            val model = ModelCatalog.forLanguage(language.orEmpty()) ?: return
             core.releaseIfIdle()
-            ModelStore.delete(filesDir, model)
+            InstalledModels.delete(filesDir, language.orEmpty())
         }
 
         override fun listen(language: String?, cb: IListenCallback?) {
@@ -216,6 +217,7 @@ class VoiceEngineService : Service() {
     private fun warmUpEngines(listenLanguage: String, speakLanguage: String) {
         if (listenLanguage.isNotEmpty()) {
             core.warmUp(listenLanguage)
+            ModelUpgrade.get(this).check(listenLanguage)
             scheduleRelease()
         }
         if (speakLanguage.isNotEmpty()) {

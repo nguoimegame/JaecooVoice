@@ -18,16 +18,16 @@ class ModelStatusTest {
             "supported" to true,
             "installed" to true,
             "downloading" to false,
-            "label" to "Zipformer tiếng Việt 30M",
-            "sizeBytes" to 26_442_384L,
+            "label" to "TinyASR tiếng Việt",
+            "sizeBytes" to 36_794_068L,
             "loadError" to "RuntimeException: x"
         ),
-        StatusKeys.status("vi", ModelCatalog.VI_30M, installed = true, downloading = false, loadError = "RuntimeException: x")
+        StatusKeys.status("vi", ModelCatalog.VI, installed = true, downloading = false, loadError = "RuntimeException: x")
     )
 
     @Test
     fun noLoadErrorMeansNoKey() = assertEquals(
         false,
-        StatusKeys.status("vi", ModelCatalog.VI_30M, installed = false, downloading = true, loadError = null).containsKey("loadError")
+        StatusKeys.status("vi", ModelCatalog.VI, installed = false, downloading = true, loadError = null).containsKey("loadError")
     )
 }

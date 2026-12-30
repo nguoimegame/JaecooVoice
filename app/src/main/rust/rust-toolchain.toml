@@ -1,0 +1,5 @@
+# rustup installs this by itself the first time cargo runs here.
+[toolchain]
+channel = "1.100.1"
+profile = "minimal"
+targets = ["aarch64-linux-android", "x86_64-linux-android"]

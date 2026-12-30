@@ -29,7 +29,7 @@ class EngineCore(
     private val decodeExecutor: Executor,
     private val modelFor: (String) -> VoiceModel?,
     private val installedDir: (VoiceModel) -> File?,
-    engineFactory: (VoiceModel, File) -> SpeechEngine,
+    engineFactory: (VoiceModel, File, String) -> SpeechEngine,
     private val mic: MicSetup,
     private val clock: () -> Long = System::currentTimeMillis,
     private val dump: UtteranceDump = UtteranceDump.NONE
@@ -103,7 +103,7 @@ class EngineCore(
         session.recorder?.cancel()
     }
 
-    /** Frees the engine (about 100 MB) when nothing is listening. */
+    /** Frees the engine (about 60 MB) when nothing is listening. */
     fun releaseIfIdle() {
         decodeExecutor.execute {
             if (!busy) slot.release()
@@ -293,9 +293,15 @@ class EngineCore(
         private fun create(app: Context): EngineCore = EngineCore(
             executor = Executors.newSingleThreadExecutor { Thread(it, "voice-engine") },
             decodeExecutor = Executors.newSingleThreadExecutor { Thread(it, "voice-decode") },
-            modelFor = ModelCatalog::forLanguage,
+            modelFor = { InstalledModels.forLanguage(app.filesDir, it) },
             installedDir = { model -> ModelStore.dir(app.filesDir, model).takeIf { ModelStore.isInstalled(app.filesDir, model) } },
-            engineFactory = { model, dir -> SherpaSpeechEngine(model, dir, vocab = HotwordVocab.file(app, model)) },
+            engineFactory = { model, dir, language ->
+                if (model.family == ModelFamily.TINYASR) {
+                    TinyAsrEngine(File(dir, ModelCatalog.TZF), SileroVad.file(app), language)
+                } else {
+                    SherpaSpeechEngine(model, dir, vocab = HotwordVocab.file(app, model))
+                }
+            },
             mic = MicSetup(
                 sources = PrefsMicSourceStore(app),
                 hasPermission = { app.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED },

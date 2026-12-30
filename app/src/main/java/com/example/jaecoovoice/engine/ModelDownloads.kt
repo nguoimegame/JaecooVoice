@@ -1,6 +1,7 @@
 package com.example.jaecoovoice.engine
 
 import android.content.Context
+import java.io.File
 import java.util.concurrent.Executor
 import java.util.concurrent.Executors
 
@@ -62,7 +63,12 @@ class ModelDownloads(
         }
 
         private fun create(app: Context) = ModelDownloads(Executors.newSingleThreadExecutor { Thread(it, "model-download") }) { model, onProgress ->
-            ModelStore.install(app.filesDir, model, onProgress)
+            when (val result = ModelStore.install(app.filesDir, model, onProgress)) {
+                is ModelStore.InstallResult.Failed -> result
+                ModelStore.InstallResult.Success -> LegacyModels.replaceWith(app.filesDir, model) { dir ->
+                    TinyAsrEngine(File(dir, ModelCatalog.TZF), SileroVad.file(app), model.language).release()
+                }
+            }
         }
     }
 }
